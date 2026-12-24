@@ -4,7 +4,10 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::auth::AppState;
-use crate::domain::pet_settings::{is_known_pet_settings_key, PetNudgeSchedule, MED_NUDGE_KEY};
+use crate::domain::pet_settings::{
+    is_known_pet_settings_key, CkdMonitoringSettings, PetNudgeSchedule, CKD_MONITORING_KEY,
+    MED_NUDGE_KEY,
+};
 use crate::error::{AppError, AppResult};
 use crate::services::pet_service;
 
@@ -26,6 +29,10 @@ pub async fn get_pet_settings(
     let value: Value = match key.as_str() {
         MED_NUDGE_KEY => {
             let s = pet_service::get_nudge_settings(&context, pet_id).await?;
+            serde_json::to_value(s).map_err(|e| AppError::Internal(e.to_string()))?
+        }
+        CKD_MONITORING_KEY => {
+            let s = pet_service::get_ckd_monitoring(&context, pet_id).await?;
             serde_json::to_value(s).map_err(|e| AppError::Internal(e.to_string()))?
         }
         _ => unreachable!(),
@@ -55,6 +62,12 @@ pub async fn update_pet_settings(
                 .map_err(|e| AppError::BadRequest(format!("invalid nudge settings: {e}")))?;
             pet_service::update_nudge_settings(&context, pet_id, &schedule).await?;
             serde_json::to_value(&schedule).map_err(|e| AppError::Internal(e.to_string()))?
+        }
+        CKD_MONITORING_KEY => {
+            let settings: CkdMonitoringSettings = serde_json::from_value(body.into_inner())
+                .map_err(|e| AppError::BadRequest(format!("invalid CKD settings: {e}")))?;
+            pet_service::update_ckd_monitoring(&context, pet_id, &settings).await?;
+            serde_json::to_value(&settings).map_err(|e| AppError::Internal(e.to_string()))?
         }
         _ => unreachable!(),
     };

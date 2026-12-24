@@ -1,3 +1,4 @@
+import type { CkdStatus } from '../api/ckd';
 import { localToday, shiftDate } from '../lib/dates';
 import type { BestFluidDay, Category, NutritionDaySummary, NutritionRangeSummary, NutritionRecord, NutritionSchedule, Pet } from '../types';
 import type { DayNutritionHighlight, DayEliminationHighlight } from '../types/pillars';
@@ -848,3 +849,16 @@ export const mockMedBundles: MedBundle[] = [
     updated_at: '2026-01-12T00:00:00Z',
   },
 ];
+
+export function mockCkdStatus(): CkdStatus {
+  const now = Date.now();
+  const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  return {
+    pet_id: mockPetId,
+    as_of: at(0),
+    warn_after_minutes: 180,
+    max_interval_minutes: 240,
+    liquid: { last_at: at(20), category: 'water', elapsed_minutes: 20, status: 'ok' },
+    food: { last_at: at(250), category: 'wet_food', elapsed_minutes: 250, status: 'overdue' },
+  };
+}

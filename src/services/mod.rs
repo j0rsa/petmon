@@ -1,3 +1,4 @@
+pub mod ckd_service;
 pub mod day_service;
 pub mod elimination_analytics_service;
 pub mod elimination_auto_categorize;

@@ -601,6 +601,95 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /pets/{id}/settings/{key}:
+    get:
+      tags:
+        - Pets
+      summary: Get per-pet settings
+      x-required-scope: api_read
+      description: Settings shared by everyone caring for the pet. Requires permission to view the pet.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Pet UUID
+          schema:
+            type: string
+            format: uuid
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - med_nudge
+              - ckd_monitoring
+      responses:
+        '200':
+          description: Pet settings (defaults when never saved)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PetNudgeSchedule'
+                  - $ref: '#/components/schemas/CkdMonitoringSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags:
+        - Pets
+      summary: Replace per-pet settings
+      x-required-scope: api_write
+      description: Requires permission to edit the pet profile. The change applies to everyone caring for the pet.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Pet UUID
+          schema:
+            type: string
+            format: uuid
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - med_nudge
+              - ckd_monitoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/PetNudgeSchedule'
+                - $ref: '#/components/schemas/CkdMonitoringSettings'
+      responses:
+        '200':
+          description: Saved pet settings
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PetNudgeSchedule'
+                  - $ref: '#/components/schemas/CkdMonitoringSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /me/settings/{key}:
     get:
       tags:
@@ -2675,6 +2764,46 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /nutrition/ckd:
+    get:
+      tags:
+        - Nutrition Analytics
+      summary: Get time since last drink and meal
+      x-required-scope: api_read
+      description: |
+        Returns the latest liquid (`liquids`, `water`) and food (`wet_food`, `dry_food`) intake at or before `ts`, for CKD monitoring.
+        The lookup is not limited to the current day, so an intake before midnight still counts afterwards. Zero-amount records are ignored.
+        Available whether or not the pet's `ckd_monitoring` setting is enabled.
+      parameters:
+        - name: pet_id
+          in: query
+          required: true
+          description: Pet UUID
+          schema:
+            type: string
+            format: uuid
+        - name: ts
+          in: query
+          required: false
+          description: As-of RFC3339 instant with an explicit offset or Z. Defaults to now.
+          schema:
+            $ref: '#/components/schemas/RecordTimestampInput'
+      responses:
+        '200':
+          description: Latest drink and meal with their status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CkdStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /nutrition/analytics/daily-totals:
     get:
       tags:
@@ -3601,6 +3730,88 @@ components:
         - local_date
         - records
         - totals_by_category
+
+    NudgeSlot:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        deadline_hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+
+    PetNudgeSchedule:
+      type: object
+      properties:
+        morning:
+          $ref: '#/components/schemas/NudgeSlot'
+        midday:
+          $ref: '#/components/schemas/NudgeSlot'
+        evening:
+          $ref: '#/components/schemas/NudgeSlot'
+
+    CkdMonitoringSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Show the CKD monitoring widget on the pet's overview
+      required:
+        - enabled
+
+    CkdIntake:
+      type: object
+      properties:
+        last_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: UTC instant of the latest intake; null when never recorded
+        category:
+          type: string
+          nullable: true
+          enum: [wet_food, dry_food, water, liquids, null]
+        elapsed_minutes:
+          type: integer
+          nullable: true
+          description: Whole minutes between last_at and as_of
+        status:
+          type: string
+          enum: [ok, soon, overdue]
+          description: ok below warn_after_minutes; soon from there through max_interval_minutes; overdue above it or when never recorded
+      required:
+        - last_at
+        - category
+        - elapsed_minutes
+        - status
+
+    CkdStatus:
+      type: object
+      properties:
+        pet_id:
+          type: string
+          format: uuid
+        as_of:
+          type: string
+          format: date-time
+        warn_after_minutes:
+          type: integer
+          example: 180
+        max_interval_minutes:
+          type: integer
+          example: 240
+        liquid:
+          $ref: '#/components/schemas/CkdIntake'
+        food:
+          $ref: '#/components/schemas/CkdIntake'
+      required:
+        - pet_id
+        - as_of
+        - warn_after_minutes
+        - max_interval_minutes
+        - liquid
+        - food
 
     NutritionStatus:
       type: object

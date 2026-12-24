@@ -1,9 +1,10 @@
 use crate::domain::nutrition_record::{
-    NutritionRecord, NutritionRecordFilters, UpdateNutritionRecord,
+    NutritionCategory, NutritionRecord, NutritionRecordFilters, UpdateNutritionRecord,
 };
 use crate::error::{AppError, AppResult};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
+use uuid::Uuid;
 
 const RECORD_SELECT: &str = "SELECT id, pet_id, occurred_at, local_date, category, amount, unit, note, source_type, telegram_message_id, telegram_chat_id, telegram_thread_id, telegram_bot_id, created_at, updated_at FROM nutrition_records";
 
@@ -64,6 +65,27 @@ pub async fn list_records_scoped(
     }
 
     Ok(q.fetch_all(pool).await?)
+}
+
+/// Most recent non-zero intake in `categories` at or before `as_of`, on any day.
+#[tracing::instrument(skip(pool))]
+pub async fn latest_intake(
+    pool: &SqlitePool,
+    pet_id: Uuid,
+    categories: [NutritionCategory; 2],
+    as_of: DateTime<Utc>,
+) -> AppResult<Option<(String, NutritionCategory)>> {
+    Ok(sqlx::query_as(
+        "SELECT occurred_at, category FROM nutrition_records
+         WHERE pet_id = ? AND category IN (?, ?) AND amount > 0 AND occurred_at <= ?
+         ORDER BY occurred_at DESC LIMIT 1",
+    )
+    .bind(pet_id)
+    .bind(categories[0])
+    .bind(categories[1])
+    .bind(crate::record_time::format_utc(as_of))
+    .fetch_optional(pool)
+    .await?)
 }
 
 #[tracing::instrument(skip(pool))]

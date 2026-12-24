@@ -1418,6 +1418,92 @@ async fn nutrition_status_requires_pet_id() {
 }
 
 #[actix_web::test]
+async fn ckd_status_looks_back_across_midnight_and_grades_gaps() {
+    let (app, _state) = build_dev_app!();
+    let pet_id = api_create_pet!(&app, "CkdTest");
+    let other_pet = api_create_pet!(&app, "CkdOther");
+
+    macro_rules! ckd {
+        ($ts:expr) => {{
+            let req = test::TestRequest::get()
+                .uri(&format!("/api/v1/nutrition/ckd?pet_id={pet_id}&ts={}", $ts))
+                .to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), 200);
+            let body: serde_json::Value = test::read_body_json(resp).await;
+            body
+        }};
+    }
+
+    let empty = ckd!("2026-07-19T00:30:00Z");
+    assert_eq!(empty["liquid"]["status"], "overdue");
+    assert!(empty["liquid"]["last_at"].is_null());
+
+    for (pet, time, category, amount) in [
+        (&pet_id, "2026-07-18T20:00:00Z", "liquids", 20.0),
+        (&pet_id, "2026-07-18T22:00:00Z", "water", 10.0),
+        (&pet_id, "2026-07-18T21:00:00Z", "dry_food", 5.0),
+        // Ignored: wet food is not a drink, zero amounts, other pets, future.
+        (&pet_id, "2026-07-18T21:30:00Z", "wet_food", 30.0),
+        (&pet_id, "2026-07-18T23:00:00Z", "water", 0.0),
+        (&other_pet, "2026-07-18T23:30:00Z", "water", 50.0),
+        (&pet_id, "2026-07-19T09:00:00Z", "water", 50.0),
+    ] {
+        let req = test::TestRequest::post()
+            .uri("/api/v1/nutrition/records")
+            .set_json(serde_json::json!({
+                "pet_id": pet, "category": category, "amount": amount, "occurred_at": time
+            }))
+            .to_request();
+        assert_eq!(test::call_service(&app, req).await.status(), 201);
+    }
+
+    let body = ckd!("2026-07-19T00:30:00Z");
+    assert_eq!(body["warn_after_minutes"], 180);
+    assert_eq!(body["max_interval_minutes"], 240);
+    assert_eq!(body["liquid"]["last_at"], "2026-07-18T22:00:00.000000000Z");
+    assert_eq!(body["liquid"]["category"], "water");
+    assert_eq!(body["liquid"]["elapsed_minutes"], 150);
+    assert_eq!(body["liquid"]["status"], "ok");
+    assert_eq!(body["food"]["category"], "wet_food");
+    assert_eq!(body["food"]["status"], "soon");
+
+    assert_eq!(ckd!("2026-07-19T01:00:00Z")["liquid"]["status"], "soon");
+    assert_eq!(ckd!("2026-07-19T02:00:00Z")["liquid"]["status"], "soon");
+    assert_eq!(ckd!("2026-07-19T02:00:01Z")["liquid"]["status"], "overdue");
+}
+
+#[actix_web::test]
+async fn ckd_monitoring_setting_roundtrip() {
+    let (app, _state) = build_dev_app!();
+    let pet_id = api_create_pet!(&app, "CkdSetting");
+    let uri = format!("/api/v1/pets/{pet_id}/settings/ckd_monitoring");
+
+    macro_rules! enabled {
+        () => {{
+            let resp =
+                test::call_service(&app, test::TestRequest::get().uri(&uri).to_request()).await;
+            assert_eq!(resp.status(), 200);
+            let body: serde_json::Value = test::read_body_json(resp).await;
+            body["enabled"].as_bool()
+        }};
+    }
+    assert_eq!(enabled!(), Some(false));
+
+    for (payload, expected) in [
+        (serde_json::json!({ "enabled": true }), 200),
+        (serde_json::json!({}), 400),
+    ] {
+        let req = test::TestRequest::post()
+            .uri(&uri)
+            .set_json(payload)
+            .to_request();
+        assert_eq!(test::call_service(&app, req).await.status(), expected);
+    }
+    assert_eq!(enabled!(), Some(true));
+}
+
+#[actix_web::test]
 async fn mcp_nutrition_on_track_returns_summary() {
     let pool = setup_pool().await;
     let raw = "pm_api_mcp_ontrack_000000000000000000000000000000000000000000000000";

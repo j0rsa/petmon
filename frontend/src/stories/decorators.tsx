@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { CkdStatus } from '../api/ckd';
 import type { Scope } from '../api/authTypes';
 import type { Decorator } from '@storybook/react-vite';
+import { useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SelectedPetProvider } from '../context/SelectedPetContext';
 import { DisplaySettingsProvider } from '../context/DisplaySettingsProvider';
@@ -10,6 +12,7 @@ import {
   mockInstanceApiTokens,
   mockAppInfo,
   mockBestFluidDay,
+  mockCkdStatus,
   mockCreatedToken,
   mockDaySummary,
   mockDisplaySettings,
@@ -380,6 +383,9 @@ export function withPetInfoPage(petId = mockPetId, withWeights = true, autoTagEn
     const weightDateFrom = shiftDate(localToday(), -29);
     client.setQueryData(['pets'], mockPets.map((p) => (p.id === petData.id ? petData : p)));
     client.setQueryData(['pets', petId], petData);
+    for (const item of mockPets) {
+      client.setQueryData(['pet-settings', item.id, 'ckd_monitoring'], { enabled: false });
+    }
     for (const other of mockPets.filter((item) => item.id !== petId)) {
       client.setQueryData(['pets', other.id], other);
       client.setQueryData(['weight-records', other.id, weightDateFrom], []);
@@ -619,11 +625,13 @@ export function withSettings({
 interface WithOverviewPageOptions {
   petId?: string;
   empty?: boolean;
+  ckdEnabled?: boolean;
 }
 
 export function withOverviewPage({
   petId = mockPetId,
   empty = false,
+  ckdEnabled = false,
 }: WithOverviewPageOptions = {}): Decorator {
   return function OverviewPageDecorator(Story) {
     const client = makeMockClient();
@@ -652,6 +660,9 @@ export function withOverviewPage({
       empty ? [] : mockHealthStateRecords.map((r) => ({ ...r, pet_id: petId })),
     );
 
+    client.setQueryData(['pet-settings', petId, 'ckd_monitoring'], { enabled: ckdEnabled });
+    client.setQueryData(['ckd-status', petId], mockCkdStatus());
+
     return (
       <MemoryRouter initialEntries={['/']}>
         <QueryClientProvider client={client}>
@@ -662,6 +673,46 @@ export function withOverviewPage({
           </DisplaySettingsProvider>
         </QueryClientProvider>
       </MemoryRouter>
+    );
+  };
+}
+
+// ── CKD widget decorator ─────────────────────────────────────────────────────
+
+export function withCkdStatus(
+  intakes: Pick<CkdStatus, 'liquid' | 'food'>,
+  { enabled = true, failed = false }: { enabled?: boolean; failed?: boolean } = {},
+): Decorator {
+  return function CkdStatusDecorator(Story) {
+    const client = makeMockClient();
+    const queryKey = ['ckd-status', mockPetId];
+    client.setQueryData(['pet-settings', mockPetId, 'ckd_monitoring'], { enabled });
+    client.setQueryData(queryKey, { ...mockCkdStatus(), ...intakes });
+    if (failed) {
+      client.getQueryCache().find({ queryKey })!.setState({ status: 'error', error: new Error('offline') });
+    }
+    return (
+      <QueryClientProvider client={client}>
+        <DisplaySettingsProvider>
+          <Story />
+        </DisplaySettingsProvider>
+      </QueryClientProvider>
+    );
+  };
+}
+
+export function withPetMonitoring(enabled: boolean): Decorator {
+  return function PetMonitoringDecorator(Story) {
+    // Kept across re-renders so a toggled value is not re-seeded.
+    const [client] = useState(() => {
+      const seeded = makeMockClient();
+      seeded.setQueryData(['pet-settings', mockPetId, 'ckd_monitoring'], { enabled });
+      return seeded;
+    });
+    return (
+      <QueryClientProvider client={client}>
+        <Story />
+      </QueryClientProvider>
     );
   };
 }

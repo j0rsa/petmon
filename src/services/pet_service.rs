@@ -153,3 +153,35 @@ pub async fn update_nudge_settings(
     )
     .await
 }
+
+pub async fn get_ckd_monitoring(
+    context: &ServiceContext,
+    pet_id: Uuid,
+) -> AppResult<crate::domain::pet_settings::CkdMonitoringSettings> {
+    context.check(Some(pet_id), ResourceAction::View).await?;
+    pets::get_pet(context, pet_id).await?;
+    crate::repo::pet_settings::get(
+        context,
+        &pet_id.to_string(),
+        crate::domain::pet_settings::CKD_MONITORING_KEY,
+    )
+    .await
+}
+
+pub async fn update_ckd_monitoring(
+    context: &ServiceContext,
+    pet_id: Uuid,
+    settings: &crate::domain::pet_settings::CkdMonitoringSettings,
+) -> AppResult<()> {
+    context
+        .check(Some(pet_id), ResourceAction::WriteProfile)
+        .await?;
+    pets::get_pet(context, pet_id).await?;
+    crate::repo::pet_settings::upsert(
+        context,
+        &pet_id.to_string(),
+        crate::domain::pet_settings::CKD_MONITORING_KEY,
+        settings,
+    )
+    .await
+}
