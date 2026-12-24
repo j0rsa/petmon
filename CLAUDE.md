@@ -32,7 +32,9 @@ Adding a new user-setting key: add the constant + types to `src/domain/user_sett
 
 #### Pet settings (`pet_settings`)
 
-Known pet-setting keys: `med_nudge` (medication nudge schedule — morning/midday/evening slots with `enabled` + `deadline_hour`).
+Known pet-setting keys: `med_nudge` (medication nudge schedule — morning/midday/evening slots with `enabled` + `deadline_hour`), `ckd_monitoring` (`enabled`; shows the CKD widget on Overview for everyone caring for the pet).
+
+**CKD monitoring:** `GET /nutrition/ckd` (MCP `nutrition.ckd`) returns the latest drink (`liquids`/`water`; wet food does not count) and meal (`wet_food`/`dry_food`). It looks back across midnight, never only at today, and ignores zero amounts and future records. Status: `ok` under 3h, `soon` from 3h through 4h, `overdue` above 4h or never recorded. Only the server computes status; the widget polls every minute and drops the colours when a refresh fails, so a stale green is never shown. Nutrition mutations must invalidate `['ckd-status', petId]`.
 
 Adding a new pet-setting key: add the constant + types to `src/domain/pet_settings.rs`, add a match arm in `src/api/pet_settings.rs`, extend `PetSettingsKey` and `PetSettingsMap` in `frontend/src/api/petSettings.ts`.
 

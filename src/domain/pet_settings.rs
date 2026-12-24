@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const MED_NUDGE_KEY: &str = "med_nudge";
+pub const CKD_MONITORING_KEY: &str = "ckd_monitoring";
 
 /// A single time-of-day nudge slot. Uses an hour (0–23) to keep the scheduler
 /// to at most 24 distinct cron buckets per day.
@@ -25,6 +26,13 @@ pub struct PetNudgeSchedule {
     pub evening: NudgeSlot,
 }
 
+/// Shows the time since the last drink and meal on the pet's overview. Shared by
+/// everyone caring for the pet; off by default.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct CkdMonitoringSettings {
+    pub enabled: bool,
+}
+
 pub fn is_known_pet_settings_key(key: &str) -> bool {
-    matches!(key, MED_NUDGE_KEY)
+    matches!(key, MED_NUDGE_KEY | CKD_MONITORING_KEY)
 }

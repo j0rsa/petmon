@@ -95,6 +95,7 @@
   --warning-border:    rgba(217, 97, 42, 0.3);
   --error-bg:          rgba(220, 80, 60, 0.1);
   --error-border:      rgba(220, 80, 60, 0.25);
+  --status-soon:       #e6c04f;
 
   --badge-fallback-text: #888882;
 
@@ -691,6 +692,45 @@ pre {
 
 .stat-card strong {
   font-size: 2rem;
+}
+
+.ckd-intakes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.ckd-intake {
+  --ckd-color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 18px;
+  border-left: 4px solid var(--ckd-color);
+  background: var(--surface-elevated);
+}
+
+.ckd-intake[data-status='ok'] { --ckd-color: var(--pill-active-text); }
+.ckd-intake[data-status='soon'] { --ckd-color: var(--status-soon); }
+.ckd-intake[data-status='overdue'] { --ckd-color: var(--error-text); }
+
+.ckd-intake-time {
+  font-size: 2rem;
+  line-height: 1.2;
+  color: var(--ckd-color);
+}
+
+.ckd-intake-detail {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.ckd-intake-status {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ckd-color);
 }
 
 .entry-list,

@@ -144,7 +144,7 @@ Tool names use **dots** for namespacing (`weight.records.create`) per the MCP 20
 
 `nutrition.records.list`, `nutrition.records.get`, `nutrition.records.create`, `nutrition.records.batch-create`, `nutrition.records.update`, `nutrition.records.delete`
 
-`nutrition.status`, `nutrition.on-track`
+`nutrition.status`, `nutrition.on-track`, `nutrition.ckd`
 
 `nutrition.analytics.daily-totals`, `nutrition.analytics.range-summary`, `nutrition.analytics.best-fluid-day`
 

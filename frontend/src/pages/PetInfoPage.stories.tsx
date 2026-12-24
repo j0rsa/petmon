@@ -25,6 +25,9 @@ export const WithWeightHistory: Story = {
     await expect(canvas.getByRole('heading', { name: 'Mittens' })).toBeInTheDocument();
     await expect(canvas.getByText('Auto-tag by duration')).toBeInTheDocument();
     await expect(canvas.getByText('Disabled')).toBeInTheDocument();
+    await expect(canvas.getByLabelText('CKD Monitoring')).toBeEnabled();
+    await expect(canvas.getByLabelText('CKD Monitoring')).not.toBeChecked();
+    await expect(canvas.getByText(/Shown to everyone who cares for this pet/)).toBeInTheDocument();
   },
 };
 

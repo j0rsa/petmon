@@ -145,11 +145,11 @@ Worker contexts retain explicit trusted job identities; they do not magically id
 | Entry points | Shared authorization boundary / additional requirements |
 |---|---|
 | Pets list/get/create/PATCH/delete | `pet_service`; SQL visibility, field-specific actions, same-connection lifecycle hooks |
-| Nutrition records and batch, schedules, status, day summaries/notes, analytics | Corresponding care services; all batch pets before writes; filter before pagination/aggregation; explicit global-note decision |
+| Nutrition records and batch, schedules, status, CKD intake status, day summaries/notes, analytics | Corresponding care services; all batch pets before writes; filter before pagination/aggregation; explicit global-note decision |
 | Elimination records, analytics, duration profile, classifier status/retrain | Corresponding care services and classifier wrappers; persisted parent ID and configuration action |
 | Weight records, summaries, tags; health-state records | Weight/health services; scoped filters, actor-scoped runtime |
 | Medications, formulations, assignments, bundles, intake and bundle take | `medication_service`; persisted parent/related-ID validation; `WriteRecords` for treatment configuration |
-| Pet settings | Explicit `View`/`WriteRecords` policy using request context |
+| Pet settings | Explicit `View`/`WriteProfile` policy using request context |
 | Shortcuts menu, individual take, bundle take | Same care services/policy/runtime; unchanged query contract and realtime-only restrictions |
 | Notifications list/count/read/read-all/dismiss | Injected `NotificationBackend`, including nullable/deleted resources |
 | Classification-failure notifications and reminder workers | Same injected notification backend; audiences resolved when delivering |
