@@ -586,7 +586,7 @@ export function EliminationDayPanel({ date, petId }: EliminationDayPanelProps) {
       </div>
 
       {/* Metric cards — alarming types shown separately from visits */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, max-content))', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
         <article className="metric-card">
           <span className="metric-label">Visits</span>
           <strong style={{ fontFamily: 'monospace', fontSize: '1.65rem' }}>

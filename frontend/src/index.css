@@ -2331,6 +2331,8 @@ pre {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  container-type: inline-size;
+  container-name: day-entries;
 }
 
 .entry-rows {
@@ -2509,6 +2511,14 @@ pre {
 
 .record-entry-form--elimination.record-entry-form--edit {
   grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 1.4fr) minmax(5.5rem, 0.8fr);
+}
+
+/* Follow the panel's own width: it can be narrow inside a wide window. */
+@container day-entries (max-width: 36rem) {
+  .record-entry-form--elimination,
+  .record-entry-form--elimination.record-entry-form--edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .categorize-last-visit {
