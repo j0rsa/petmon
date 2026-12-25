@@ -100,7 +100,7 @@ Hard-won rules for **v2.3.0** (also in the source header):
 ### Touching frontend (`frontend/src/`)
 1. **Storybook** — update existing stories or add new ones for the changed component/page; ensure mock fixtures cover the new states.
 2. **Tests** — update Vitest unit tests if any exist for the changed module.
-3. **Desktop + mobile** — every Storybook `play` function must also run at **360×700** (`asNarrowStory` from `frontend/src/stories/viewport.ts`). That size is the required floor, not an optional extra. The narrow twin must keep the same interactions and assert the UI still fits (`assertFitsNarrowViewport`). Journal calendar stories also run at **320×720** (`asFoldCoverStory`) for the Galaxy Z Fold cover.
+3. **Desktop + mobile** — every Storybook `play` function must also run at **360×700** (`asNarrowStory` from `frontend/src/stories/viewport.ts`). That size is the required floor, not an optional extra. The narrow twin must keep the same interactions and assert the UI still fits (`assertFitsNarrowViewport`). Journal calendar stories also run at **320×720** (`asFoldCoverStory`) for the Galaxy Z Fold cover. Set a story's size with `globals: { viewport: { value: 'pwaMobile' } }`, never `parameters.viewport.defaultViewport`: Storybook 10 and Chromatic ignore the latter and render at desktop width, while Vitest still honours it and stays green.
 4. **CLAUDE.md** — if the change establishes a new UI convention or naming pattern, add it here.
 
 ### PWA chrome: safe areas and the demo banner

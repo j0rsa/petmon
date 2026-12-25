@@ -282,13 +282,8 @@ export function asNarrowStory<TArgs>(story: StoryObj<TArgs>): StoryObj<TArgs> {
   const play = story.play;
   return {
     ...story,
-    parameters: {
-      ...story.parameters,
-      viewport: {
-        ...story.parameters?.viewport,
-        defaultViewport: 'pwaNarrow',
-      },
-    },
+    // Storybook and Chromatic ignore `parameters.viewport.defaultViewport`.
+    globals: { ...story.globals, viewport: { value: 'pwaNarrow' } },
     decorators: [...decoratorList(story), withNarrowFrame],
     play: async (context: { canvasElement: HTMLElement }) => {
       if (play) await (play as (ctx: { canvasElement: HTMLElement }) => unknown)(context);
@@ -302,13 +297,8 @@ export function asFoldCoverStory<TArgs>(story: StoryObj<TArgs>): StoryObj<TArgs>
   const play = story.play;
   return {
     ...story,
-    parameters: {
-      ...story.parameters,
-      viewport: {
-        ...story.parameters?.viewport,
-        defaultViewport: 'galaxyZFoldCover',
-      },
-    },
+    // Storybook and Chromatic ignore `parameters.viewport.defaultViewport`.
+    globals: { ...story.globals, viewport: { value: 'galaxyZFoldCover' } },
     decorators: [...decoratorList(story), withFoldCoverFrame],
     play: async (context: { canvasElement: HTMLElement }) => {
       if (play) await (play as (ctx: { canvasElement: HTMLElement }) => unknown)(context);
