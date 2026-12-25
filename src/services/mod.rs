@@ -21,4 +21,5 @@ pub mod shortcut_menu;
 pub mod shortcut_publish;
 pub mod startup;
 pub mod telegram;
+pub mod transfer_service;
 pub mod weight_service;

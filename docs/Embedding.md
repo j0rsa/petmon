@@ -150,6 +150,7 @@ Worker contexts retain explicit trusted job identities; they do not magically id
 | Weight records, summaries, tags; health-state records | Weight/health services; scoped filters, actor-scoped runtime |
 | Medications, formulations, assignments, bundles, intake and bundle take | `medication_service`; persisted parent/related-ID validation; `WriteRecords` for treatment configuration |
 | Pet settings | Explicit `View`/`WriteProfile` policy using request context |
+| Transfer bundle export | `transfer_service`; `View` visibility filters every collection (child tables through their parent pet); instance-wide day notes block only an all-pets export |
 | Shortcuts menu, individual take, bundle take | Same care services/policy/runtime; unchanged query contract and realtime-only restrictions |
 | Notifications list/count/read/read-all/dismiss | Injected `NotificationBackend`, including nullable/deleted resources |
 | Classification-failure notifications and reminder workers | Same injected notification backend; audiences resolved when delivering |

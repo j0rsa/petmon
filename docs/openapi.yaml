@@ -2563,11 +2563,14 @@ paths:
       summary: Download portable care-data transfer bundle
       x-required-scope: api_read
       description: |
-        Downloads the authenticated user's portable Petmon care-data bundle as
-        JSON. It contains pet-scoped care data and pet Telegram destinations,
-        but excludes accounts, credentials, push state, bot credentials, and
-        historical Telegram delivery references. Instance-wide day notes must
-        be moved to a pet or removed before an export can be created.
+        Downloads a portable Petmon care-data bundle as JSON for every pet the
+        caller can view under the resource policy (all pets in standalone). It
+        contains pet-scoped care data, every pet setting key and pet Telegram
+        destinations, but excludes accounts, credentials, push state, bot
+        credentials, and historical Telegram delivery references. When the
+        caller can view the whole instance, instance-wide day notes must be
+        moved to a pet or removed before an export can be created; for a
+        caller restricted to some pets they are not part of the export.
       responses:
         '200':
           description: Portable transfer bundle. The response is an attachment named `petmon-transfer.json` and must not be cached.
@@ -3600,7 +3603,7 @@ components:
               description: Version of the Petmon instance that produced the bundle.
             source_schema_version:
               type: integer
-              description: SQLite schema version of the source instance.
+              description: Highest applied migration of the source instance.
             checksums:
               type: object
               additionalProperties:
@@ -3609,7 +3612,7 @@ components:
           required: [source_version, source_schema_version, checksums]
         data:
           type: object
-          description: Care-data collections. Each row preserves its source fields for a compatible importer.
+          description: Care-data collections. Each row preserves its source fields for a compatible importer; pet IDs (`pets.id` and every `pet_id`) use the canonical hyphenated UUID form.
           properties:
             pets: { $ref: '#/components/schemas/TransferRows' }
             nutrition_records: { $ref: '#/components/schemas/TransferRows' }
