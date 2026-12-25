@@ -1,8 +1,8 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { expect, waitFor } from 'storybook/test';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { expect, waitFor, within } from 'storybook/test';
 import { DisplaySettingsProvider } from '../context/DisplaySettingsProvider';
 import { SelectedPetProvider } from '../context/SelectedPetContext';
 import { EliminationLayout } from '../layouts/EliminationLayout';
@@ -69,6 +69,11 @@ const withNotificationDeepLinkData: Decorator = (Story) => {
     </QueryClientProvider>
   );
 };
+
+function LocationProbe() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="location">{`${pathname}${search}`}</p>;
+}
 
 function NotificationDeepLinkHarness() {
   const navigate = useNavigate();
@@ -269,3 +274,35 @@ export const NotificationDeepLinkMobile: Story = {
 };
 
 export const NotificationDeepLinkMobileNarrow = asNarrowStory(NotificationDeepLinkMobile);
+
+const requests: string[] = [];
+
+/** Tapping a push opens `?notification=<id>`: it is marked read and the parameter disappears. */
+export const OpenedFromPush: Story = {
+  render: () => (
+    <MemoryRouter initialEntries={['/?keep=1&notification=notif-1']}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<LocationProbe />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  ),
+  beforeEach: () => {
+    const original = window.fetch;
+    requests.length = 0;
+    window.fetch = (input, init) => {
+      requests.push(`${init?.method ?? 'GET'} ${input instanceof Request ? input.url : String(input)}`);
+      return original(input, init);
+    };
+    return () => { window.fetch = original; };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByTestId('location')).toHaveTextContent('/?keep=1'));
+    await expect(canvas.getByTestId('location')).not.toHaveTextContent('notification');
+    await waitFor(() => expect(requests.some((r) => /^POST .*\/notifications\/notif-1\/read$/.test(r))).toBe(true));
+  },
+};
+
+export const OpenedFromPushNarrow = asNarrowStory(OpenedFromPush);

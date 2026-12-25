@@ -45,4 +45,6 @@ pub struct PushPayload {
     pub url: String,
     #[serde(rename = "notificationId")]
     pub notification_id: Option<String>,
+    /// Device tray slot: a push replaces the one shown with the same tag.
+    pub tag: Option<String>,
 }

@@ -217,12 +217,21 @@ fn notification_url(notification: &Notification) -> String {
     }
 }
 
+/// One tray slot per kind and pet, so repeated reminders do not pile up.
+fn notification_tag(notification: &Notification) -> String {
+    match notification.pet_id {
+        Some(pet_id) => format!("{}:{pet_id}", notification.kind),
+        None => notification.kind.clone(),
+    }
+}
+
 fn payload_from_notification(notification: &Notification) -> PushPayload {
     PushPayload {
         title: notification.title.clone(),
         body: notification.body.clone().unwrap_or_default(),
         url: notification_url(notification),
         notification_id: Some(notification.id.clone()),
+        tag: Some(notification_tag(notification)),
     }
 }
 
@@ -441,6 +450,7 @@ pub async fn send_test(
         body: "Push notifications are working.".to_string(),
         url: "/settings".to_string(),
         notification_id: None,
+        tag: None,
     };
 
     let body = serde_json::to_vec(&payload)
@@ -588,6 +598,33 @@ mod tests {
             .await
             .unwrap();
         assert!(!delivery_still_authorized(&context, &event, &snapshot).await);
+    }
+
+    #[test]
+    fn push_tag_is_shared_per_kind_and_pet() {
+        let payload = |kind: &str, pet_id| {
+            let notification = crate::domain::notification::CreateNotification {
+                kind: kind.into(),
+                title: "test".into(),
+                body: None,
+                link_path: "/".into(),
+                link_hash: None,
+                pet_id,
+                pet_name: None,
+                source_kind: None,
+                source_id: None,
+            }
+            .into_row();
+            payload_from_notification(&notification)
+        };
+        let (cat, dog) = (uuid::Uuid::new_v4(), uuid::Uuid::new_v4());
+        let first = payload("med.nudge", Some(cat));
+        let second = payload("med.nudge", Some(cat));
+        assert_ne!(first.notification_id, second.notification_id);
+        assert_eq!(first.tag, second.tag);
+        assert_ne!(first.tag, payload("med.nudge", Some(dog)).tag);
+        assert_ne!(first.tag, payload("nutrition.feeding_nudge", Some(cat)).tag);
+        assert_eq!(payload("med.nudge", None).tag.as_deref(), Some("med.nudge"));
     }
 
     #[test]
