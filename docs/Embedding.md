@@ -1,12 +1,12 @@
 # Shared application extension and access control
 
-Implementation reference for OSS `0.26.0`, built on `0.25.0`. This document describes generic public contracts; downstream product schemas and policies belong in their own applications.
+Implementation reference for OSS `0.28.0`, built on `0.27.1`. This document describes generic public contracts; downstream product schemas and policies belong in their own applications.
 
 Petmon remains a standalone single-tenant care tracker. Its library and shared UI provide composition interfaces alongside token management, instance administration and integration safeguards. Public interfaces use generic actors, resources, actions and settings; they do not introduce a tenant product or product-specific schema.
 
 ## Release scope
 
-These prerequisites are one independently shippable feature release with one minor version bump: `0.25.0` to `0.26.0`. Follow the one-bump-per-PR rule in `CLAUDE.md` on follow-up changes. Pre-1.0 major features use minor versions.
+This release adds a portable OSS-to-Pro transfer export and a generic pet-management UI slot, with one minor version bump: `0.27.1` to `0.28.0`. Follow the one-bump-per-PR rule in `CLAUDE.md` on follow-up changes. Pre-1.0 major features use minor versions.
 
 The standalone application retains shared-pet behavior through an explicit default resource policy. Its settings tiers remain system, user and pet. Custom identity providers, resource ownership models and extension-specific UI live with their consuming application.
 
@@ -123,7 +123,7 @@ Allow embedders to report edition, features and their version plus base-library 
 
 Provide explicit, typed composition points for:
 
-- Additional routes and navigation/chrome slots.
+- Additional routes and navigation/chrome slots, including optional content below the shared Manage pet profiles header (`chrome.petManagement`).
 - Visible pet collection and controlled selection/provider integration.
 - Selection persistence strategy and account-change cleanup.
 - Pet creation action, including any embedder-required context.
@@ -150,6 +150,7 @@ Worker contexts retain explicit trusted job identities; they do not magically id
 | Weight records, summaries, tags; health-state records | Weight/health services; scoped filters, actor-scoped runtime |
 | Medications, formulations, assignments, bundles, intake and bundle take | `medication_service`; persisted parent/related-ID validation; `WriteRecords` for treatment configuration |
 | Pet settings | Explicit `View`/`WriteProfile` policy using request context |
+| Transfer bundle export | `transfer_service`; `View` visibility filters every collection (child tables through their parent pet); instance-wide day notes block only an all-pets export |
 | Shortcuts menu, individual take, bundle take | Same care services/policy/runtime; unchanged query contract and realtime-only restrictions |
 | Notifications list/count/read/read-all/dismiss | Injected `NotificationBackend`, including nullable/deleted resources |
 | Classification-failure notifications and reminder workers | Same injected notification backend; audiences resolved when delivering |
