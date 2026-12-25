@@ -404,7 +404,7 @@ paths:
         - Notifications
       summary: List notifications
       x-required-scope: api_read
-      description: Returns global notification messages with read state for the current authenticated reader.
+      description: Returns global notification messages with read state for the current authenticated reader. Only the newest 10 notifications of each kind are kept; older ones are deleted for every reader, read or not.
       parameters:
         - name: limit
           in: query

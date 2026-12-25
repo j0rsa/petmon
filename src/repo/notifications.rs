@@ -175,3 +175,26 @@ pub async fn delete_all(pool: &SqlitePool) -> AppResult<i64> {
         .await?;
     Ok(result.rows_affected() as i64)
 }
+
+/// Newest notifications kept per kind; the shared inbox never grows past this.
+pub const MAX_NOTIFICATIONS_PER_KIND: i64 = 10;
+
+/// Delete everything older than the newest [`MAX_NOTIFICATIONS_PER_KIND`] of each
+/// kind, read or not. Read marks cascade; delivery claims stay, so a pruned
+/// reminder is not sent again.
+#[tracing::instrument(skip(pool))]
+pub async fn prune(pool: &SqlitePool) -> AppResult<u64> {
+    let result = sqlx::query(
+        "DELETE FROM notifications WHERE id IN ( \
+             SELECT id FROM ( \
+                 SELECT id, ROW_NUMBER() OVER ( \
+                     PARTITION BY kind ORDER BY created_at DESC, rowid DESC \
+                 ) AS position FROM notifications \
+             ) WHERE position > ? \
+         )",
+    )
+    .bind(MAX_NOTIFICATIONS_PER_KIND)
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected())
+}
