@@ -1,8 +1,8 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { expect, waitFor } from 'storybook/test';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { expect, waitFor, within } from 'storybook/test';
 import { DisplaySettingsProvider } from '../context/DisplaySettingsProvider';
 import { SelectedPetProvider } from '../context/SelectedPetContext';
 import { EliminationLayout } from '../layouts/EliminationLayout';
@@ -70,6 +70,11 @@ const withNotificationDeepLinkData: Decorator = (Story) => {
   );
 };
 
+function LocationProbe() {
+  const { pathname, search } = useLocation();
+  return <p data-testid="location">{`${pathname}${search}`}</p>;
+}
+
 function NotificationDeepLinkHarness() {
   const navigate = useNavigate();
   useEffect(() => {
@@ -134,13 +139,13 @@ export const WithNotifications: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: 'pwaMobile' } },
+  globals: { viewport: { value: 'pwaMobile' } },
 };
 
 export const MobileWithNotifications: Story = {
   name: 'Mobile with unread dot',
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story: 'Mobile bottom bar: Home, Food, Toilet, Health, and pet tab. Settings lives in the pet sheet.',
@@ -166,8 +171,8 @@ function assertContentStartsBelowBanner(canvasElement: HTMLElement) {
 export const DemoMode: Story = {
   name: 'Demo banner (mobile)',
   decorators: [withDemoLayoutData],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story:
@@ -188,8 +193,8 @@ export const DemoModeNarrow = asNarrowStory(DemoMode);
 export const DemoModeNotchedPhone: Story = {
   name: 'Demo banner on a notched phone',
   decorators: [withDemoLayoutData, withDeviceInsets()],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story:
@@ -211,8 +216,8 @@ export const DemoModeNotchedPhoneNarrow = asNarrowStory(DemoModeNotchedPhone);
 export const NotchedPhoneWithoutBanner: Story = {
   name: 'Notched phone (no banner)',
   decorators: [withDeviceInsets()],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story: 'Production layout: with no banner, the content column itself clears the camera hole.',
@@ -232,8 +237,8 @@ export const NotchedPhoneWithoutBannerNarrow = asNarrowStory(NotchedPhoneWithout
 export const NotificationDeepLinkMobile: Story = {
   name: 'Notification deep link keeps bottom nav pinned',
   decorators: [withNotificationDeepLinkData],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story:
@@ -269,3 +274,35 @@ export const NotificationDeepLinkMobile: Story = {
 };
 
 export const NotificationDeepLinkMobileNarrow = asNarrowStory(NotificationDeepLinkMobile);
+
+const requests: string[] = [];
+
+/** Tapping a push opens `?notification=<id>`: it is marked read and the parameter disappears. */
+export const OpenedFromPush: Story = {
+  render: () => (
+    <MemoryRouter initialEntries={['/?keep=1&notification=notif-1']}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<LocationProbe />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  ),
+  beforeEach: () => {
+    const original = window.fetch;
+    requests.length = 0;
+    window.fetch = (input, init) => {
+      requests.push(`${init?.method ?? 'GET'} ${input instanceof Request ? input.url : String(input)}`);
+      return original(input, init);
+    };
+    return () => { window.fetch = original; };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Exact match: the uncleaned URL starts with the same text.
+    await waitFor(() => expect(canvas.getByTestId('location').textContent).toBe('/?keep=1'));
+    await waitFor(() => expect(requests.some((r) => /^POST .*\/notifications\/notif-1\/read$/.test(r))).toBe(true));
+  },
+};
+
+export const OpenedFromPushNarrow = asNarrowStory(OpenedFromPush);

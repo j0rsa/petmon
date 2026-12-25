@@ -235,6 +235,29 @@ async fn indirect_ids_mixed_batches_and_nullable_notes_are_denied() {
 }
 
 #[actix_web::test]
+async fn ckd_status_and_setting_respect_resource_policy() {
+    use petmon::domain::pet_settings::CkdMonitoringSettings;
+    use petmon::services::ckd_service;
+
+    let (base, visible, hidden) = setup().await;
+    let ctx = restricted(&base, vec![visible]);
+    assert!(ckd_service::get_status(&ctx, visible, None).await.is_ok());
+    assert!(ckd_service::get_status(&ctx, hidden, None).await.is_err());
+
+    assert!(pet_service::get_ckd_monitoring(&ctx, hidden).await.is_err());
+    let on = CkdMonitoringSettings { enabled: true };
+    assert!(pet_service::update_ckd_monitoring(&ctx, hidden, &on)
+        .await
+        .is_err());
+    assert!(
+        !pet_service::get_ckd_monitoring(&base, hidden)
+            .await
+            .unwrap()
+            .enabled
+    );
+}
+
+#[actix_web::test]
 async fn mixed_pet_fields_require_every_action() {
     let (base, visible, _) = setup().await;
     let ctx = restricted(&base, vec![visible]);

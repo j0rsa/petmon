@@ -32,7 +32,9 @@ Adding a new user-setting key: add the constant + types to `src/domain/user_sett
 
 #### Pet settings (`pet_settings`)
 
-Known pet-setting keys: `med_nudge` (medication nudge schedule — morning/midday/evening slots with `enabled` + `deadline_hour`).
+Known pet-setting keys: `med_nudge` (medication nudge schedule — morning/midday/evening slots with `enabled` + `deadline_hour`), `ckd_monitoring` (`enabled`; shows the CKD widget on Overview for everyone caring for the pet).
+
+**CKD monitoring:** `GET /nutrition/ckd` (MCP `nutrition.ckd`) returns the latest drink (`liquids`/`water`; wet food does not count) and meal (`wet_food`/`dry_food`). It looks back across midnight, never only at today, and ignores zero amounts and future records. Status: `ok` under 3h, `soon` from 3h through 4h, `overdue` above 4h or never recorded. Only the server computes status; the widget polls every minute and drops the colours when a refresh fails, so a stale green is never shown. Nutrition mutations must invalidate `['ckd-status', petId]`.
 
 Adding a new pet-setting key: add the constant + types to `src/domain/pet_settings.rs`, add a match arm in `src/api/pet_settings.rs`, extend `PetSettingsKey` and `PetSettingsMap` in `frontend/src/api/petSettings.ts`.
 
@@ -52,7 +54,7 @@ Standalone `AppState` constructors retain shared-pet behavior. Restricted embedd
 
 Use `domain::auth::{Scope, Role}` for backend credential/role types and `api/authTypes.ts` for frontend equivalents. Do not widen them to strings or cast tag-picker output into scope arrays. Keep CSV parsing at the token storage boundary and reject unknown values; silently dropping them can turn invalid credentials into legacy empty/full-access credentials.
 
-All notification producers use the context's `NotificationBackend`, including request-triggered classification errors and workers. The backend owns persistence/retained ownership, read/count/dismiss and current recipients. Audience errors deny delivery. Standalone explicitly retains its shared broadcast/dismiss behavior. Runtime timezone resolution uses the context's canonical actor, never the pet. Embedded recipient-local workers must supply an explicit recipient context and audience; standalone workers use the instance timezone. Always use the injected clock.
+All notification producers use the context's `NotificationBackend`, including request-triggered classification errors and workers. The backend owns persistence/retained ownership, read/count/dismiss and current recipients. Audience errors deny delivery. Standalone explicitly retains its shared broadcast/dismiss behavior. Its inbox keeps only the newest 10 notifications per `kind` (`repo::notifications::prune`, after each create and at startup), read or not; delivery claims are never pruned. Retention belongs to the standalone backend: do not prune in a migration or in `repo::notifications::create`, which embedders may share. Runtime timezone resolution uses the context's canonical actor, never the pet. Embedded recipient-local workers must supply an explicit recipient context and audience; standalone workers use the instance timezone. Always use the injected clock.
 
 Records persist one canonical UTC RFC3339 instant in `occurred_at` / `measured_at` (fixed nanosecond precision for SQL ordering). Inputs require an explicit offset. Convert to the actor's effective timezone for display, chart hours and schedules, but use UTC instants for elapsed durations and cutoffs. Preserve journal/date-only fields independently. Startup rejects legacy timestamps; `migrate-record-times --timezone TZ [--apply]` explicitly converts them atomically after a dry run. Ambiguous/nonexistent local times require correction or explicit offsets. External Telegram edits/deletes use persisted original bot/chat/thread context; unknown legacy delivery context must be skipped safely, not redirected to current settings.
 
@@ -98,7 +100,7 @@ Hard-won rules for **v2.3.0** (also in the source header):
 ### Touching frontend (`frontend/src/`)
 1. **Storybook** — update existing stories or add new ones for the changed component/page; ensure mock fixtures cover the new states.
 2. **Tests** — update Vitest unit tests if any exist for the changed module.
-3. **Desktop + mobile** — every Storybook `play` function must also run at **360×700** (`asNarrowStory` from `frontend/src/stories/viewport.ts`). That size is the required floor, not an optional extra. The narrow twin must keep the same interactions and assert the UI still fits (`assertFitsNarrowViewport`). Journal calendar stories also run at **320×720** (`asFoldCoverStory`) for the Galaxy Z Fold cover.
+3. **Desktop + mobile** — every Storybook `play` function must also run at **360×700** (`asNarrowStory` from `frontend/src/stories/viewport.ts`). That size is the required floor, not an optional extra. The narrow twin must keep the same interactions and assert the UI still fits (`assertFitsNarrowViewport`). Journal calendar stories also run at **320×720** (`asFoldCoverStory`) for the Galaxy Z Fold cover. Set a story's size with `globals: { viewport: { value: 'pwaMobile' } }`, never `parameters.viewport.defaultViewport`: Storybook 10 and Chromatic ignore the latter and render at desktop width, while Vitest still honours it and stays green.
 4. **CLAUDE.md** — if the change establishes a new UI convention or naming pattern, add it here.
 
 ### PWA chrome: safe areas and the demo banner
@@ -166,6 +168,7 @@ When adding a tool in `src/mcp/tools.rs`, advertise only the dotted name. Legacy
 
 - VAPID JWT `sub` must be a real `mailto:` or `https:` contact URI. **Never** use `@localhost` — Apple/Safari return `403 BadJwtToken`.
 - Default subject is `https://petmon.j0rsa.com`; override with `VAPID_SUBJECT`. Keys auto-generate into `app_settings` unless `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` are set.
+- Pushes carry a `tag` of kind + pet, so a new one replaces the previous one in the device tray. Tapping a push opens its link with `?notification=<id>`; `usePushTray` marks it read and strips the parameter. Pushes read on another device are closed when the app is opened or refocused. Never send silent pushes to close them: Safari revokes subscriptions that do not show a notification.
 - On load, invalid stored subjects (e.g. legacy `mailto:admin@localhost`) are rewritten automatically.
 
 ## Medication intake Telegram

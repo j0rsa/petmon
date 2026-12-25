@@ -1,5 +1,6 @@
 pub mod analytics;
 pub mod auth;
+pub mod ckd;
 pub mod elimination;
 pub mod elimination_classifier;
 pub mod health_state;

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 
-export type PetSettingsKey = 'med_nudge';
+export type PetSettingsKey = 'med_nudge' | 'ckd_monitoring';
 
 export interface NudgeSlot {
   enabled: boolean;
@@ -15,8 +15,13 @@ export interface PetNudgeSchedule {
   evening: NudgeSlot;
 }
 
+export interface CkdMonitoringSettings {
+  enabled: boolean;
+}
+
 export type PetSettingsMap = {
   med_nudge: PetNudgeSchedule;
+  ckd_monitoring: CkdMonitoringSettings;
 };
 
 export const DEFAULT_NUDGE_SLOT: NudgeSlot = { enabled: false, deadline_hour: 9 };
@@ -29,6 +34,7 @@ export const DEFAULT_PET_NUDGE_SCHEDULE: PetNudgeSchedule = {
 
 export const PET_SETTINGS_DEFAULTS: PetSettingsMap = {
   med_nudge: DEFAULT_PET_NUDGE_SCHEDULE,
+  ckd_monitoring: { enabled: false },
 };
 
 export const petSettingsApi = {
@@ -43,17 +49,19 @@ export function petSettingsQueryKey(petId: string, key: PetSettingsKey) {
 }
 
 /**
- * Deep-merge API response with defaults so a partial or empty response
- * never causes `undefined` slot properties at render time.
+ * Merge an API response over the defaults, one level into nested objects, so a
+ * partial or empty response never causes `undefined` properties at render time.
  */
-function mergeWithDefaults(data: unknown, defaults: PetNudgeSchedule): PetNudgeSchedule {
+function mergeWithDefaults<T extends object>(data: unknown, defaults: T): T {
   if (!data || typeof data !== 'object') return defaults;
-  const d = data as Partial<PetNudgeSchedule>;
-  return {
-    morning: d.morning ? { ...defaults.morning, ...d.morning } : defaults.morning,
-    midday: d.midday ? { ...defaults.midday, ...d.midday } : defaults.midday,
-    evening: d.evening ? { ...defaults.evening, ...d.evening } : defaults.evening,
-  };
+  const stored = data as Partial<T>;
+  const merged = { ...defaults };
+  for (const key of Object.keys(defaults) as (keyof T)[]) {
+    const value = stored[key];
+    if (value == null) continue;
+    merged[key] = typeof value === 'object' ? { ...defaults[key], ...value } : value;
+  }
+  return merged;
 }
 
 export function usePetSettings<K extends PetSettingsKey>(petId: string | undefined, key: K) {
@@ -64,7 +72,8 @@ export function usePetSettings<K extends PetSettingsKey>(petId: string | undefin
     queryKey,
     queryFn: () => petSettingsApi.get(petId!, key),
     enabled: Boolean(petId),
-    staleTime: Infinity,
+    // Shared between carers, so pick up someone else's change on the next visit.
+    staleTime: 60_000,
   });
 
   const mutation = useMutation({
@@ -75,10 +84,7 @@ export function usePetSettings<K extends PetSettingsKey>(petId: string | undefin
   });
 
   // Deep-merge with defaults so a partial/empty API response never crashes the UI.
-  const settings = mergeWithDefaults(
-    query.data,
-    PET_SETTINGS_DEFAULTS[key] as PetNudgeSchedule,
-  ) as PetSettingsMap[K];
+  const settings = mergeWithDefaults(query.data, PET_SETTINGS_DEFAULTS[key]);
 
   return {
     settings,

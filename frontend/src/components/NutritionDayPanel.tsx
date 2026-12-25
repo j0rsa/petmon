@@ -5,6 +5,7 @@ import { usePermissions } from '../context/usePermissions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nutritionAnalyticsApi } from '../api/analytics';
 import { daysApi } from '../api/days';
+import { ckdStatusQueryKey } from '../api/ckd';
 import { nutritionRecordsApi } from '../api/nutritionRecords';
 import { nutritionSchedulesApi } from '../api/nutritionSchedules';
 import { CategoryBadge } from './CategoryBadge';
@@ -42,6 +43,7 @@ function invalidateDayData(queryClient: ReturnType<typeof useQueryClient>, date:
     queryClient.invalidateQueries({ queryKey: ['nutrition-records-day', date, petId] }),
     queryClient.invalidateQueries({ queryKey: ['nutrition-analytics'] }),
     queryClient.invalidateQueries({ queryKey: ['nutrition-calendar'] }),
+    queryClient.invalidateQueries({ queryKey: ckdStatusQueryKey(petId) }),
   ]);
 }
 

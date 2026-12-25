@@ -11,6 +11,7 @@ import { useSelectedPet } from '../context/SelectedPetContext';
 import { PetAvatar } from '../components/pet/PetAvatar';
 import { PetInfoFields } from '../components/pet/PetInfoFields';
 import { PetEliminationAutoTagBuckets } from '../components/pet/PetEliminationAutoTagBuckets';
+import { PetMonitoringPanel } from '../components/pet/PetMonitoringPanel';
 import { formStateToPayload, PetInfoForm, petToFormState } from '../components/pet/PetInfoForm';
 import { getPetPhoto, readPhotoFile, removePetPhoto, setPetPhoto } from '../lib/petPhotoStorage';
 import { PET_SPECIES_LABELS } from '../types';
@@ -153,6 +154,7 @@ function PetInfoEditor({ id }: { id: string }) {
           )}
         </section>
       )}
+      <PetMonitoringPanel petId={id} canEdit={canWriteProfile} />
       <WeightChartPanel weightsQuery={weightsQuery} />
     </div>
   );

@@ -79,3 +79,73 @@ async fn migration_claims_existing_events_before_they_can_be_dismissed() {
         .unwrap()
         .is_none());
 }
+
+#[tokio::test]
+async fn standalone_inbox_keeps_newest_ten_per_kind() {
+    use petmon::auth::identity::Identity;
+    use petmon::notification_runtime::{NotificationBackend, StandaloneNotifications};
+
+    let pool = pool().await;
+    let backend = StandaloneNotifications;
+    let actor = Identity::dev();
+
+    let mut other = event("other");
+    other.kind = "nutrition.feeding_nudge".into();
+    backend.create(&pool, other).await.unwrap().unwrap();
+
+    let mut ids = Vec::new();
+    for n in 0..10 {
+        let created = backend.create(&pool, event(&format!("slot:{n}"))).await;
+        ids.push(created.unwrap().unwrap().id);
+    }
+    // Read state must cascade with the row and not protect it.
+    backend.mark_read(&pool, &actor, &ids[0]).await.unwrap();
+    assert_eq!(
+        backend.list(&pool, &actor, 200, false).await.unwrap().len(),
+        11
+    );
+
+    for n in 10..12 {
+        let created = backend.create(&pool, event(&format!("slot:{n}"))).await;
+        ids.push(created.unwrap().unwrap().id);
+    }
+
+    let kept = backend.list(&pool, &actor, 200, false).await.unwrap();
+    let kept_ids: Vec<_> = kept
+        .iter()
+        .filter(|(n, _)| n.kind == "med.nudge")
+        .map(|(n, _)| n.id.clone())
+        .collect();
+    let newest: Vec<_> = ids[2..].iter().rev().cloned().collect();
+    assert_eq!(kept_ids, newest);
+    assert_eq!(kept.len(), 11, "the other kind has its own allowance");
+    assert_eq!(backend.unread_count(&pool, &actor).await.unwrap(), 11);
+    let reads: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notification_reads")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(reads, 0);
+
+    // A pruned reminder must not be delivered a second time.
+    assert!(backend
+        .create(&pool, event("slot:0"))
+        .await
+        .unwrap()
+        .is_none());
+}
+
+#[tokio::test]
+async fn startup_prunes_an_inbox_that_already_overflowed() {
+    let pool = pool().await;
+    for n in 0..25 {
+        notifications::create(&pool, event(&format!("old:{n}")))
+            .await
+            .unwrap();
+    }
+    petmon::services::startup::prune_notifications(&pool).await;
+    let left = notifications::list_for_reader(&pool, "dev", 200, false)
+        .await
+        .unwrap();
+    assert_eq!(left.len(), 10);
+    assert_eq!(left[0].0.source_id.as_deref(), Some("old:24"));
+}

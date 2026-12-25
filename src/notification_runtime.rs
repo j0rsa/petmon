@@ -66,7 +66,16 @@ impl NotificationBackend for StandaloneNotifications {
         pool: &'a SqlitePool,
         event: CreateNotification,
     ) -> BoxFuture<'a, AppResult<Option<Notification>>> {
-        Box::pin(notifications::create(pool, event))
+        Box::pin(async move {
+            let created = notifications::create(pool, event).await?;
+            if created.is_some() {
+                // The event is already stored: failed housekeeping must not stop its push.
+                if let Err(e) = notifications::prune(pool).await {
+                    tracing::warn!(error = %e, "failed to prune old notifications");
+                }
+            }
+            Ok(created)
+        })
     }
     fn list<'a>(
         &'a self,

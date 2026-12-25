@@ -6,6 +6,7 @@ import { eliminationApi, isAlarmingEliminationType } from '../api/elimination';
 import { weightApi } from '../api/weight';
 import { healthStateApi } from '../api/healthState';
 import { healthStateEmoji, healthStateLabel } from '../lib/healthState';
+import { CkdWidget } from '../components/CkdWidget';
 import { NoPetSelected } from '../components/NoPetSelected';
 import { OverviewQuickLog } from '../components/OverviewQuickLog';
 import { useSelectedPet } from '../context/SelectedPetContext';
@@ -79,6 +80,8 @@ export default function OverviewPage() {
           Open journal →
         </Link>
       </section>
+
+      <CkdWidget petId={selectedPetId} />
 
       {isLoading ? (
         <div className="loading-state">Loading…</div>

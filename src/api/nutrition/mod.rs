@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod ckd;
 pub mod records;
 pub mod schedules;
 pub mod status;
@@ -11,6 +12,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .configure(records::configure)
             .configure(analytics::configure)
             .configure(schedules::configure)
-            .configure(status::configure),
+            .configure(status::configure)
+            .configure(ckd::configure),
     );
 }

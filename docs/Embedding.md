@@ -1,12 +1,12 @@
 # Shared application extension and access control
 
-Implementation reference for OSS `0.27.0`, built on `0.26.0`. This document describes generic public contracts; downstream product schemas and policies belong in their own applications.
+Implementation reference for OSS `0.28.0`, built on `0.27.1`. This document describes generic public contracts; downstream product schemas and policies belong in their own applications.
 
 Petmon remains a standalone single-tenant care tracker. Its library and shared UI provide composition interfaces alongside token management, instance administration and integration safeguards. Public interfaces use generic actors, resources, actions and settings; they do not introduce a tenant product or product-specific schema.
 
 ## Release scope
 
-This release adds a portable OSS-to-Pro transfer export and a generic pet-management UI slot, with one minor version bump: `0.26.0` to `0.27.0`. Follow the one-bump-per-PR rule in `CLAUDE.md` on follow-up changes. Pre-1.0 major features use minor versions.
+This release adds a portable OSS-to-Pro transfer export and a generic pet-management UI slot, with one minor version bump: `0.27.1` to `0.28.0`. Follow the one-bump-per-PR rule in `CLAUDE.md` on follow-up changes. Pre-1.0 major features use minor versions.
 
 The standalone application retains shared-pet behavior through an explicit default resource policy. Its settings tiers remain system, user and pet. Custom identity providers, resource ownership models and extension-specific UI live with their consuming application.
 
@@ -91,7 +91,7 @@ Inject a notification/audience service into all producers, including request-tri
 
 Provide hooks for notification ownership/lifetime decisions, list/count/read/dismiss authorization and recipient resolution. Nullable/deleted resource ownership must be handled explicitly. A delivery operation receives the resource context and resolves the current authorized recipients when sending; errors cannot turn into an unrestricted broadcast. Standalone composition may explicitly retain its current broadcast behavior.
 
-An embedder can implement personal dismissal without deleting shared events. Standalone dismissal still deletes events globally; durable delivery claims survive deletion so a worker cannot recreate a dismissed reminder in the same slot. Restricted notification backends must provide their own durable deduplication. Subscription update/test/delete validates caller ownership (transfer additionally accepts proof of the original browser keys).
+An embedder can implement personal dismissal without deleting shared events. Standalone dismissal still deletes events globally, and standalone keeps only the newest 10 events per kind; retention for other backends is their own decision; durable delivery claims survive deletion so a worker cannot recreate a dismissed reminder in the same slot. Restricted notification backends must provide their own durable deduplication. Subscription update/test/delete validates caller ownership (transfer additionally accepts proof of the original browser keys).
 
 Before each queued push delivery, shared code re-resolves the audience and rechecks the subscription owner and encryption keys. A failed resolution or changed subscription skips that delivery. An already-admitted network send cannot be recalled; provider/device queues are outside this authorization boundary.
 
@@ -145,11 +145,11 @@ Worker contexts retain explicit trusted job identities; they do not magically id
 | Entry points | Shared authorization boundary / additional requirements |
 |---|---|
 | Pets list/get/create/PATCH/delete | `pet_service`; SQL visibility, field-specific actions, same-connection lifecycle hooks |
-| Nutrition records and batch, schedules, status, day summaries/notes, analytics | Corresponding care services; all batch pets before writes; filter before pagination/aggregation; explicit global-note decision |
+| Nutrition records and batch, schedules, status, CKD intake status, day summaries/notes, analytics | Corresponding care services; all batch pets before writes; filter before pagination/aggregation; explicit global-note decision |
 | Elimination records, analytics, duration profile, classifier status/retrain | Corresponding care services and classifier wrappers; persisted parent ID and configuration action |
 | Weight records, summaries, tags; health-state records | Weight/health services; scoped filters, actor-scoped runtime |
 | Medications, formulations, assignments, bundles, intake and bundle take | `medication_service`; persisted parent/related-ID validation; `WriteRecords` for treatment configuration |
-| Pet settings | Explicit `View`/`WriteRecords` policy using request context |
+| Pet settings | Explicit `View`/`WriteProfile` policy using request context |
 | Shortcuts menu, individual take, bundle take | Same care services/policy/runtime; unchanged query contract and realtime-only restrictions |
 | Notifications list/count/read/read-all/dismiss | Injected `NotificationBackend`, including nullable/deleted resources |
 | Classification-failure notifications and reminder workers | Same injected notification backend; audiences resolved when delivering |

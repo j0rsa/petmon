@@ -19,9 +19,10 @@ use crate::domain::weight::{
 use crate::embedding::ServiceContext;
 use crate::error::{AppError, AppResult};
 use crate::services::{
-    day_service, elimination_analytics_service, elimination_record_service, health_state_service,
-    medication_service, nutrition_analytics_service, nutrition_record_service,
-    nutrition_schedule_service, nutrition_status_service, pet_service, weight_service,
+    ckd_service, day_service, elimination_analytics_service, elimination_record_service,
+    health_state_service, medication_service, nutrition_analytics_service,
+    nutrition_record_service, nutrition_schedule_service, nutrition_status_service, pet_service,
+    weight_service,
 };
 use chrono_tz::Tz;
 use serde_json::{json, Value};
@@ -309,6 +310,18 @@ pub(crate) fn tool_list() -> Value {
             {
                 "name": "nutrition.status",
                 "description": "Get cumulative nutrition intake and liquid schedule expectations for a pet as of a point in time. Returns on_track, delta_ml, and expected_ml. When ts is omitted, uses the current server time.",
+                "inputSchema": {
+                    "type": "object",
+                    "required": ["pet_id"],
+                    "properties": {
+                        "pet_id": { "type": "string", "format": "uuid" },
+                        "ts":     { "type": "string", "description": "As-of RFC3339 instant with explicit offset or Z. Defaults to now." }
+                    }
+                }
+            },
+            {
+                "name": "nutrition.ckd",
+                "description": "CKD monitoring for a pet: when it last drank (water/liquids) and last ate (wet/dry food), minutes elapsed, and status for each: ok (under 3h), soon (3-4h), overdue (over 4h, or never recorded). Looks back across midnight. Works whether or not the CKD Monitoring widget is enabled for the pet.",
                 "inputSchema": {
                     "type": "object",
                     "required": ["pet_id"],
@@ -1112,6 +1125,11 @@ pub async fn dispatch(
             let pet_id = require_uuid(&params, "pet_id")?;
             let ts = params["ts"].as_str();
             let status = nutrition_status_service::get_status(pool, pet_id, ts, timezone).await?;
+            Ok(json!(status))
+        }
+        "nutrition.ckd" => {
+            let pet_id = require_uuid(&params, "pet_id")?;
+            let status = ckd_service::get_status(pool, pet_id, params["ts"].as_str()).await?;
             Ok(json!(status))
         }
         "nutrition.on-track" => {

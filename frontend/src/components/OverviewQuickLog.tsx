@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ckdStatusQueryKey } from '../api/ckd';
 import { nutritionRecordsApi } from '../api/nutritionRecords';
 import { formatLoggedNutritionMessage } from '../lib/nutritionLogMessage';
 import { NutritionAddForm, type NutritionAddFormHandle } from './NutritionAddForm';
@@ -40,6 +41,7 @@ export function OverviewQuickLog({ date, petId, initialSuccessMessage }: Overvie
         queryClient.invalidateQueries({ queryKey: ['nutrition-records-day', date, petId] }),
         queryClient.invalidateQueries({ queryKey: ['nutrition-analytics'] }),
         queryClient.invalidateQueries({ queryKey: ['nutrition-calendar'] }),
+        queryClient.invalidateQueries({ queryKey: ckdStatusQueryKey(petId) }),
       ]);
     },
   });

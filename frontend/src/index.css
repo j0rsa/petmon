@@ -95,6 +95,7 @@
   --warning-border:    rgba(217, 97, 42, 0.3);
   --error-bg:          rgba(220, 80, 60, 0.1);
   --error-border:      rgba(220, 80, 60, 0.25);
+  --status-soon:       #e6c04f;
 
   --badge-fallback-text: #888882;
 
@@ -691,6 +692,45 @@ pre {
 
 .stat-card strong {
   font-size: 2rem;
+}
+
+.ckd-intakes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.ckd-intake {
+  --ckd-color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 18px;
+  border-left: 4px solid var(--ckd-color);
+  background: var(--surface-elevated);
+}
+
+.ckd-intake[data-status='ok'] { --ckd-color: var(--pill-active-text); }
+.ckd-intake[data-status='soon'] { --ckd-color: var(--status-soon); }
+.ckd-intake[data-status='overdue'] { --ckd-color: var(--error-text); }
+
+.ckd-intake-time {
+  font-size: 2rem;
+  line-height: 1.2;
+  color: var(--ckd-color);
+}
+
+.ckd-intake-detail {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.ckd-intake-status {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ckd-color);
 }
 
 .entry-list,
@@ -1599,6 +1639,35 @@ pre {
   white-space: nowrap;
 }
 
+.sidebar-user-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sidebar-user-name-row .sidebar-user-name {
+  min-width: 0;
+}
+
+.instance-admin-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.22rem;
+  height: 1.22rem;
+  flex: 0 0 auto;
+  clip-path: polygon(50% 0%, 61% 34%, 98% 36%, 68% 58%, 79% 95%, 50% 73%, 21% 95%, 32% 58%, 2% 36%, 39% 34%);
+  background:
+    radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.9) 0 5%, transparent 25%),
+    linear-gradient(135deg, #d7a7ff 0%, #8f5cff 31%, #6f45d7 48%, #56e4dd 69%, #f1b7ff 100%);
+  color: #1d1039;
+  box-shadow: 0 0 0 1px rgba(247, 226, 255, 0.7) inset, 0 0 0.45rem rgba(170, 101, 255, 0.55);
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px rgba(255, 255, 255, 0.42);
+}
+
 .sidebar-user-token-creator {
   display: block;
   font-size: 0.7rem;
@@ -2269,6 +2338,8 @@ pre {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+  container-type: inline-size;
+  container-name: day-entries;
 }
 
 .entry-rows {
@@ -2447,6 +2518,14 @@ pre {
 
 .record-entry-form--elimination.record-entry-form--edit {
   grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 1.4fr) minmax(5.5rem, 0.8fr);
+}
+
+/* Follow the panel's own width: it can be narrow inside a wide window. */
+@container day-entries (max-width: 36rem) {
+  .record-entry-form--elimination,
+  .record-entry-form--elimination.record-entry-form--edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .categorize-last-visit {

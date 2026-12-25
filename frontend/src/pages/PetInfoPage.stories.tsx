@@ -25,6 +25,9 @@ export const WithWeightHistory: Story = {
     await expect(canvas.getByRole('heading', { name: 'Mittens' })).toBeInTheDocument();
     await expect(canvas.getByText('Auto-tag by duration')).toBeInTheDocument();
     await expect(canvas.getByText('Disabled')).toBeInTheDocument();
+    await expect(canvas.getByLabelText('CKD Monitoring')).toBeEnabled();
+    await expect(canvas.getByLabelText('CKD Monitoring')).not.toBeChecked();
+    await expect(canvas.getByText(/Shown to everyone who cares for this pet/)).toBeInTheDocument();
   },
 };
 
@@ -54,7 +57,7 @@ export const AutoTagEnabled: Story = {
 /** Auto-tag panel stays left-aligned on narrow screens (classifier stats are not centered). */
 export const AutoTagEnabledMobile: Story = {
   name: 'Auto-tag enabled (mobile)',
-  parameters: { viewport: { defaultViewport: 'pwaMobile' } },
+  globals: { viewport: { value: 'pwaMobile' } },
   decorators: [withPetInfoPage(undefined, true, true)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
