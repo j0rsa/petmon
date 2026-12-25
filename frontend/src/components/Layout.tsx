@@ -9,6 +9,7 @@ import { NotificationCenter } from './NotificationCenter';
 import { SidebarPetPicker } from './SidebarPetPicker';
 import { BottomNav } from './BottomNav';
 import { DemoBanner } from './DemoBanner';
+import { usePushTray } from '../hooks/usePushTray';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useScrollToTopOnNavigate } from '../hooks/useScrollToTopOnNavigate';
 import {
@@ -20,6 +21,7 @@ import {
 export function Layout() {
   const extensions = useApplicationExtensions();
   usePushNotifications();
+  usePushTray();
   useScrollToTopOnNavigate();
   useEffect(() => {
     if (consumePostAuthViewportSync()) {

@@ -168,6 +168,7 @@ When adding a tool in `src/mcp/tools.rs`, advertise only the dotted name. Legacy
 
 - VAPID JWT `sub` must be a real `mailto:` or `https:` contact URI. **Never** use `@localhost` — Apple/Safari return `403 BadJwtToken`.
 - Default subject is `https://petmon.j0rsa.com`; override with `VAPID_SUBJECT`. Keys auto-generate into `app_settings` unless `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` are set.
+- Pushes carry a `tag` of kind + pet, so a new one replaces the previous one in the device tray. Tapping a push opens its link with `?notification=<id>`; `usePushTray` marks it read and strips the parameter. Pushes read on another device are closed when the app is opened or refocused. Never send silent pushes to close them: Safari revokes subscriptions that do not show a notification.
 - On load, invalid stored subjects (e.g. legacy `mailto:admin@localhost`) are rewritten automatically.
 
 ## Medication intake Telegram

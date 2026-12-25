@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { openedNotificationUrl } from './lib/openedNotification';
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -13,6 +14,8 @@ interface PushPayload {
   title?: string;
   body?: string;
   url?: string;
+  notificationId?: string | null;
+  tag?: string | null;
 }
 
 self.addEventListener('push', (event) => {
@@ -36,14 +39,21 @@ self.addEventListener('push', (event) => {
       body: payload.body ?? fallback.body,
       icon: '/icons/192x192.png',
       badge: '/icons/72x72.png',
-      data: { url: payload.url ?? fallback.url },
-    }),
+      data: { url: payload.url ?? fallback.url, notificationId: payload.notificationId ?? undefined },
+      // Replace the previous push of the same kind and pet, but still alert.
+      // `renotify` is missing from the TS types and throws without a tag.
+      ...(payload.tag ? { tag: payload.tag, renotify: true } : {}),
+    } as NotificationOptions),
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data?.url as string | undefined) ?? '/';
+  const targetUrl = openedNotificationUrl(
+    (event.notification.data?.url as string | undefined) ?? '/',
+    event.notification.data?.notificationId as string | undefined,
+    self.location.origin,
+  );
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
