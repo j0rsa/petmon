@@ -30,10 +30,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Recharts draws the legend only after measuring its container, so wait for it. */
 export const DenseDailyByTag: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('#Petkit')).toBeInTheDocument();
+    await expect(await canvas.findByText('#Petkit')).toBeInTheDocument();
     await expect(canvas.getByText('#manual')).toBeInTheDocument();
   },
 };
@@ -41,7 +42,7 @@ export const DenseDailyByTag: Story = {
 export const LegendIsolatesSeries: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByText('#manual'));
+    await userEvent.click(await canvas.findByText('#manual'));
     const legend = canvas.getByText('#manual').closest('.recharts-legend-item');
     await expect(legend).toBeTruthy();
   },
@@ -61,7 +62,7 @@ export const DenseWeeklyByTag: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('#Petkit')).toBeInTheDocument();
+    await expect(await canvas.findByText('#Petkit')).toBeInTheDocument();
     assertFitsNarrowViewport(canvasElement);
   },
 };
@@ -74,7 +75,7 @@ export const MonthlyByTag: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText('#Petkit')).toBeInTheDocument();
+    await expect(await canvas.findByText('#Petkit')).toBeInTheDocument();
     await expect(canvas.getByText('#manual')).toBeInTheDocument();
     assertFitsNarrowViewport(canvasElement);
   },
