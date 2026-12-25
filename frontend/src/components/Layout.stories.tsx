@@ -299,8 +299,8 @@ export const OpenedFromPush: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByTestId('location')).toHaveTextContent('/?keep=1'));
-    await expect(canvas.getByTestId('location')).not.toHaveTextContent('notification');
+    // Exact match: the uncleaned URL starts with the same text.
+    await waitFor(() => expect(canvas.getByTestId('location').textContent).toBe('/?keep=1'));
     await waitFor(() => expect(requests.some((r) => /^POST .*\/notifications\/notif-1\/read$/.test(r))).toBe(true));
   },
 };
