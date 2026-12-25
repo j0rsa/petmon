@@ -32,7 +32,8 @@ export function useNotificationActions(onAfterOpen?: () => void) {
 
   const markReadMutation = useMutation({
     mutationFn: notificationsApi.markRead,
-    onSuccess: () => {
+    // Also on failure: the server may have pruned an item this list still shows.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: UNREAD_COUNT_QUERY_KEY });
     },

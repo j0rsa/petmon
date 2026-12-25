@@ -38,6 +38,7 @@ async fn main() -> anyhow::Result<()> {
     services::startup::maybe_seed_demo(&pool, config.demo_mode).await;
     services::startup::sync_oidc_from_env(&pool).await;
     services::startup::cleanup_push_subscriptions(&pool).await;
+    services::startup::prune_notifications(&pool).await;
 
     let dev_mode = std::env::var("DEV_MODE")
         .map(|v| matches!(v.to_lowercase().as_str(), "1" | "true" | "yes"))

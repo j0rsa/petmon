@@ -1,7 +1,7 @@
 use sqlx::SqlitePool;
 
 use crate::domain::settings::OidcConfig;
-use crate::repo::settings;
+use crate::repo::{notifications, settings};
 use crate::services::push_service;
 
 /// If any of the OIDC_* env vars are present, merge them over whatever is
@@ -49,6 +49,15 @@ pub async fn cleanup_push_subscriptions(pool: &SqlitePool) {
         }
         Ok(_) => {}
         Err(e) => tracing::warn!(error = %e, "push subscription cleanup failed"),
+    }
+}
+
+/// Trim an inbox that grew before the per-kind limit existed.
+pub async fn prune_notifications(pool: &SqlitePool) {
+    match notifications::prune(pool).await {
+        Ok(removed) if removed > 0 => tracing::info!(removed, "pruned old notifications"),
+        Ok(_) => {}
+        Err(e) => tracing::warn!(error = %e, "notification pruning failed"),
     }
 }
 
