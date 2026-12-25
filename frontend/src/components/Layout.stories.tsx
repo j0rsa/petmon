@@ -134,13 +134,13 @@ export const WithNotifications: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: 'pwaMobile' } },
+  globals: { viewport: { value: 'pwaMobile' } },
 };
 
 export const MobileWithNotifications: Story = {
   name: 'Mobile with unread dot',
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story: 'Mobile bottom bar: Home, Food, Toilet, Health, and pet tab. Settings lives in the pet sheet.',
@@ -166,8 +166,8 @@ function assertContentStartsBelowBanner(canvasElement: HTMLElement) {
 export const DemoMode: Story = {
   name: 'Demo banner (mobile)',
   decorators: [withDemoLayoutData],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story:
@@ -188,8 +188,8 @@ export const DemoModeNarrow = asNarrowStory(DemoMode);
 export const DemoModeNotchedPhone: Story = {
   name: 'Demo banner on a notched phone',
   decorators: [withDemoLayoutData, withDeviceInsets()],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story:
@@ -211,8 +211,8 @@ export const DemoModeNotchedPhoneNarrow = asNarrowStory(DemoModeNotchedPhone);
 export const NotchedPhoneWithoutBanner: Story = {
   name: 'Notched phone (no banner)',
   decorators: [withDeviceInsets()],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story: 'Production layout: with no banner, the content column itself clears the camera hole.',
@@ -232,8 +232,8 @@ export const NotchedPhoneWithoutBannerNarrow = asNarrowStory(NotchedPhoneWithout
 export const NotificationDeepLinkMobile: Story = {
   name: 'Notification deep link keeps bottom nav pinned',
   decorators: [withNotificationDeepLinkData],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
-    viewport: { defaultViewport: 'pwaMobile' },
     docs: {
       description: {
         story:

@@ -43,8 +43,6 @@ const preview: Preview = {
     backgrounds: { disable: true },
     viewport: {
       options: STORYBOOK_VIEWPORTS,
-      viewports: STORYBOOK_VIEWPORTS,
-      defaultViewport: 'responsive',
     },
     controls: {
       matchers: {

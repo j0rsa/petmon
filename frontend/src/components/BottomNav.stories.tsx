@@ -58,9 +58,9 @@ const meta = {
   title: 'Navigation/BottomNav',
   component: BottomNav,
   tags: ['autodocs'],
+  globals: { viewport: { value: 'pwaMobile' } },
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'pwaMobile' },
     route: '/',
   },
   decorators: [withBottomNavData(0), withMemoryRouter],

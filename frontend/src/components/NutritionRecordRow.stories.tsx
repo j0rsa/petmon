@@ -152,9 +152,9 @@ export const EditingSavingPausedMoveDate: Story = {
 /** Mobile width: compact ⬅️🗓️ / ➡️🗓️ captions keep the edit action row usable. */
 export const EditingNarrow: Story = {
   ...Editing,
+  globals: { viewport: { value: 'galaxyZFoldCover' } },
   parameters: {
     ...Editing.parameters,
-    viewport: { defaultViewport: 'mobile1' },
     docs: {
       description: {
         story:

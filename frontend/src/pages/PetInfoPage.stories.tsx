@@ -57,7 +57,7 @@ export const AutoTagEnabled: Story = {
 /** Auto-tag panel stays left-aligned on narrow screens (classifier stats are not centered). */
 export const AutoTagEnabledMobile: Story = {
   name: 'Auto-tag enabled (mobile)',
-  parameters: { viewport: { defaultViewport: 'pwaMobile' } },
+  globals: { viewport: { value: 'pwaMobile' } },
   decorators: [withPetInfoPage(undefined, true, true)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
